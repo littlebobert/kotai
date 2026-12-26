@@ -195,11 +195,18 @@ fi
   echo "error: set OPENAI_API_KEY and/or ANTHROPIC_API_KEY in .env.release" >&2
   exit 1
 }
+# Update notes are plain sentences, one per paragraph: no heading, no bullets.
+plain_notes() {
+  awk '{ sub(/^[[:space:]]+/, ""); sub(/^(-|\*|•)[[:space:]]+/, ""); sub(/[[:space:]]+$/, "")
+         if ($0 != "") { if (n++) print ""; print } }'
+}
+
 mkdir -p "$RELEASE_DIR"
 if [[ -n "$NOTES_FILE_ARG" ]]; then
-  cp "$NOTES_FILE_ARG" "$NOTES_FILE"
+  PLAIN_NOTES="$(plain_notes < "$NOTES_FILE_ARG")"
+  printf '%s\n' "$PLAIN_NOTES" > "$NOTES_FILE"
 else
-  for NOTE in "${NOTES[@]}"; do printf -- '- %s\n' "$NOTE"; done > "$NOTES_FILE"
+  printf '%s\n' "${NOTES[@]}" | plain_notes > "$NOTES_FILE"
 fi
 
 translate_release_notes() {
